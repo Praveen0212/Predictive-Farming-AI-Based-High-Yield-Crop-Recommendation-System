@@ -1,0 +1,664 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Soil-Based Crop Recommendations</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        padding: 20px;
+      }
+
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+      }
+
+      header {
+        text-align: center;
+        color: white;
+        margin-bottom: 30px;
+      }
+
+      header h1 {
+        font-size: 2.5em;
+        margin-bottom: 10px;
+        text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+      }
+
+      header p {
+        font-size: 1.1em;
+        opacity: 0.9;
+      }
+
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 20px;
+        margin-bottom: 30px;
+      }
+
+      .stat-card {
+        background: white;
+        padding: 25px;
+        border-radius: 12px;
+        box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+        text-align: center;
+        transition: transform 0.3s ease;
+      }
+
+      .stat-card:hover {
+        transform: translateY(-5px);
+      }
+
+      .stat-value {
+        font-size: 2.5em;
+        font-weight: bold;
+        color: #667eea;
+        margin: 10px 0;
+      }
+
+      .stat-label {
+        color: #666;
+        font-size: 0.95em;
+      }
+
+      .filter-section {
+        background: white;
+        padding: 25px;
+        border-radius: 12px;
+        margin-bottom: 30px;
+        box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+      }
+
+      .filter-section h3 {
+        margin-bottom: 20px;
+        color: #333;
+      }
+
+      .filter-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 15px;
+        margin-bottom: 15px;
+      }
+
+      .filter-group {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .filter-group label {
+        margin-bottom: 8px;
+        color: #555;
+        font-weight: 500;
+      }
+
+      .filter-group input,
+      .filter-group select {
+        padding: 10px;
+        border: 2px solid #ddd;
+        border-radius: 8px;
+        font-size: 1em;
+        transition: border-color 0.3s;
+      }
+
+      .filter-group input:focus,
+      .filter-group select:focus {
+        outline: none;
+        border-color: #667eea;
+      }
+
+      .button-group {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      button {
+        padding: 12px 24px;
+        border: none;
+        border-radius: 8px;
+        font-size: 1em;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s;
+      }
+
+      .btn-primary {
+        background: #667eea;
+        color: white;
+      }
+
+      .btn-primary:hover {
+        background: #5568d3;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+      }
+
+      .btn-secondary {
+        background: #f0f0f0;
+        color: #333;
+      }
+
+      .btn-secondary:hover {
+        background: #e0e0e0;
+      }
+
+      .crop-distribution {
+        background: white;
+        padding: 25px;
+        border-radius: 12px;
+        margin-bottom: 30px;
+        box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+      }
+
+      .crop-distribution h3 {
+        margin-bottom: 20px;
+        color: #333;
+      }
+
+      .crop-bars {
+        display: grid;
+        gap: 15px;
+      }
+
+      .crop-bar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .crop-name {
+        min-width: 120px;
+        font-weight: 600;
+        color: #333;
+      }
+
+      .bar-container {
+        flex: 1;
+        background: #f0f0f0;
+        border-radius: 8px;
+        height: 30px;
+        overflow: hidden;
+      }
+
+      .bar-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #667eea, #764ba2);
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        padding-right: 10px;
+        color: white;
+        font-weight: 600;
+        font-size: 0.9em;
+        transition: width 0.5s ease;
+      }
+
+      .recommendations-section {
+        background: white;
+        padding: 25px;
+        border-radius: 12px;
+        box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+      }
+
+      .recommendations-section h3 {
+        margin-bottom: 20px;
+        color: #333;
+      }
+
+      .table-wrapper {
+        overflow-x: auto;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 20px;
+      }
+
+      thead {
+        background: #f8f9fa;
+      }
+
+      th {
+        padding: 15px;
+        text-align: left;
+        font-weight: 600;
+        color: #333;
+        border-bottom: 2px solid #ddd;
+      }
+
+      td {
+        padding: 12px 15px;
+        border-bottom: 1px solid #eee;
+        color: #666;
+      }
+
+      tbody tr:hover {
+        background: #f8f9fa;
+      }
+
+      .score-badge {
+        display: inline-block;
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-weight: 600;
+        font-size: 0.9em;
+        text-align: center;
+        min-width: 60px;
+      }
+
+      .score-excellent {
+        background: #d4edda;
+        color: #155724;
+      }
+
+      .score-good {
+        background: #cfe2ff;
+        color: #084298;
+      }
+
+      .score-moderate {
+        background: #fff3cd;
+        color: #856404;
+      }
+
+      .score-poor {
+        background: #f8d7da;
+        color: #842029;
+      }
+
+      .crop-badge {
+        display: inline-block;
+        padding: 6px 12px;
+        border-radius: 6px;
+        background: #e7f3ff;
+        color: #0066cc;
+        font-weight: 600;
+      }
+
+      .pagination {
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+        margin-top: 20px;
+        flex-wrap: wrap;
+      }
+
+      .pagination button {
+        padding: 8px 12px;
+        border: 1px solid #ddd;
+        background: white;
+        color: #333;
+        border-radius: 6px;
+        cursor: pointer;
+      }
+
+      .pagination button.active {
+        background: #667eea;
+        color: white;
+        border-color: #667eea;
+      }
+
+      .error-message {
+        background: #f8d7da;
+        color: #842029;
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        border-left: 4px solid #f5c6cb;
+      }
+
+      .nav-link {
+        display: inline-block;
+        margin-top: 20px;
+        padding: 12px 24px;
+        background: white;
+        color: #667eea;
+        text-decoration: none;
+        border-radius: 8px;
+        font-weight: 600;
+        transition: all 0.3s;
+      }
+
+      .nav-link:hover {
+        background: #f0f0f0;
+        transform: translateY(-2px);
+      }
+
+      .loading {
+        text-align: center;
+        padding: 40px;
+        color: white;
+      }
+
+      .spinner {
+        border: 4px solid rgba(255, 255, 255, 0.3);
+        border-top: 4px solid white;
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        animation: spin 1s linear infinite;
+        margin: 0 auto 20px;
+      }
+
+      @keyframes spin {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+
+      @media (max-width: 768px) {
+        header h1 {
+          font-size: 1.8em;
+        }
+
+        .stats-grid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+
+        .filter-row {
+          grid-template-columns: 1fr;
+        }
+
+        table {
+          font-size: 0.9em;
+        }
+
+        th,
+        td {
+          padding: 10px 8px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <h1>🌾 Soil-Based Crop Recommendations</h1>
+        <p>AI-powered recommendations for Coimbatore Sulur Region</p>
+      </header>
+
+      {% if error %}
+      <div class="error-message">⚠️ {{ error }}</div>
+      {% endif %} {% if stats %}
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Total Samples Analyzed</div>
+          <div class="stat-value">{{ stats.total_samples }}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Average Score</div>
+          <div class="stat-value">{{ stats.avg_score|floatformat:1 }}/100</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">High-Confidence (>85)</div>
+          <div class="stat-value">{{ stats.high_confidence }}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Most Recommended</div>
+          <div class="stat-value" style="color: #28a745">
+            {{ stats.most_recommended }}
+          </div>
+        </div>
+      </div>
+
+      {% if crop_distribution %}
+      <div class="crop-distribution">
+        <h3>📊 Crop Recommendation Distribution</h3>
+        <div class="crop-bars">
+          {% for crop, count in crop_distribution.items %} {% widthratio count
+          stats.total_samples 100 as percentage %}
+          <div class="crop-bar">
+            <div class="crop-name">{{ crop }}</div>
+            <div class="bar-container">
+              <div class="bar-fill" style="width: {{ percentage }}%">
+                {{ count }} ({{ percentage }}%)
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      <div class="filter-section">
+        <h3>🔍 Filter Recommendations</h3>
+        <div class="filter-row">
+          <div class="filter-group">
+            <label>Crop Type</label>
+            <select id="cropFilter">
+              <option value="">All Crops</option>
+              {% for crop in crop_distribution.keys %}
+              <option value="{{ crop }}">{{ crop }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="filter-group">
+            <label>Minimum Score</label>
+            <input
+              type="number"
+              id="minScore"
+              min="0"
+              max="100"
+              value="0"
+              placeholder="0"
+            />
+          </div>
+          <div class="filter-group">
+            <label>Maximum Score</label>
+            <input
+              type="number"
+              id="maxScore"
+              min="0"
+              max="100"
+              value="100"
+              placeholder="100"
+            />
+          </div>
+        </div>
+        <div class="button-group">
+          <button class="btn-primary" onclick="applyFilters()">
+            Apply Filters
+          </button>
+          <button class="btn-secondary" onclick="resetFilters()">Reset</button>
+        </div>
+      </div>
+
+      <div class="recommendations-section">
+        <h3>📋 Detailed Recommendations</h3>
+        <div class="loading" id="loading" style="display: none">
+          <div class="spinner"></div>
+          <p>Loading recommendations...</p>
+        </div>
+        <div class="table-wrapper" id="tableContainer">
+          <table>
+            <thead>
+              <tr>
+                <th>Location</th>
+                <th>pH</th>
+                <th>OC %</th>
+                <th>N (kg/ha)</th>
+                <th>P (kg/ha)</th>
+                <th>K (kg/ha)</th>
+                <th>Recommended Crop</th>
+                <th>Score</th>
+                <th>Fertility</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody">
+              {% for rec in recommendations|slice:":50" %}
+              <tr>
+                <td>{{ rec.District }} - {{ rec.Block }}</td>
+                <td>{{ rec.pH|floatformat:2 }}</td>
+                <td>{{ rec.Organic_Carbon|floatformat:2 }}</td>
+                <td>{{ rec.Nitrogen_kg_per_ha|floatformat:0 }}</td>
+                <td>{{ rec.Phosphorus_kg_per_ha|floatformat:0 }}</td>
+                <td>{{ rec.Potassium_kg_per_ha|floatformat:0 }}</td>
+                <td>
+                  <span class="crop-badge">{{ rec.Top_Recommended_Crop }}</span>
+                </td>
+                <td>
+                  {% if rec.Recommendation_Score >= 85 %}
+                  <span class="score-badge score-excellent"
+                    >{{ rec.Recommendation_Score|floatformat:1 }}</span
+                  >
+                  {% elif rec.Recommendation_Score >= 70 %}
+                  <span class="score-badge score-good"
+                    >{{ rec.Recommendation_Score|floatformat:1 }}</span
+                  >
+                  {% elif rec.Recommendation_Score >= 50 %}
+                  <span class="score-badge score-moderate"
+                    >{{ rec.Recommendation_Score|floatformat:1 }}</span
+                  >
+                  {% else %}
+                  <span class="score-badge score-poor"
+                    >{{ rec.Recommendation_Score|floatformat:1 }}</span
+                  >
+                  {% endif %}
+                </td>
+                <td>{{ rec.Fertility_Class }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div class="pagination" id="pagination"></div>
+      </div>
+
+      <div style="text-align: center; margin-top: 30px">
+        <a href="/" class="nav-link">← Back to Crop Predictor</a>
+      </div>
+      {% endif %}
+    </div>
+
+    <script>
+      let currentPage = 1;
+      let pageSize = 50;
+
+      async function applyFilters() {
+        const crop = document.getElementById("cropFilter").value;
+        const minScore = document.getElementById("minScore").value;
+        const maxScore = document.getElementById("maxScore").value;
+
+        document.getElementById("loading").style.display = "block";
+        document.getElementById("tableContainer").style.display = "none";
+
+        try {
+          const url = new URL(
+            "/api/soil-recommendations/",
+            window.location.origin,
+          );
+          if (crop) url.searchParams.append("crop", crop);
+          url.searchParams.append("min_score", minScore);
+          url.searchParams.append("max_score", maxScore);
+          url.searchParams.append("page", currentPage);
+          url.searchParams.append("page_size", pageSize);
+
+          const response = await fetch(url);
+          const data = await response.json();
+
+          if (response.ok) {
+            displayTable(data.data);
+            displayPagination(data.total, data.total_pages);
+          } else {
+            alert("Error loading data: " + data.error);
+          }
+        } catch (error) {
+          alert("Error: " + error.message);
+        } finally {
+          document.getElementById("loading").style.display = "none";
+          document.getElementById("tableContainer").style.display = "block";
+        }
+      }
+
+      function displayTable(data) {
+        const tbody = document.getElementById("tableBody");
+        tbody.innerHTML = "";
+
+        data.forEach((rec) => {
+          let scoreClass = "score-poor";
+          if (rec.Recommendation_Score >= 85) scoreClass = "score-excellent";
+          else if (rec.Recommendation_Score >= 70) scoreClass = "score-good";
+          else if (rec.Recommendation_Score >= 50)
+            scoreClass = "score-moderate";
+
+          const pH = rec.pH ? parseFloat(rec.pH).toFixed(2) : "N/A";
+          const oc = rec.Organic_Carbon
+            ? parseFloat(rec.Organic_Carbon).toFixed(2)
+            : "N/A";
+          const n_val = rec.Nitrogen_kg_per_ha
+            ? Math.round(parseFloat(rec.Nitrogen_kg_per_ha))
+            : "N/A";
+          const p_val = rec.Phosphorus_kg_per_ha
+            ? Math.round(parseFloat(rec.Phosphorus_kg_per_ha))
+            : "N/A";
+          const k_val = rec.Potassium_kg_per_ha
+            ? Math.round(parseFloat(rec.Potassium_kg_per_ha))
+            : "N/A";
+          const score = rec.Recommendation_Score
+            ? parseFloat(rec.Recommendation_Score).toFixed(1)
+            : "N/A";
+
+          const row = `
+                    <tr>
+                        <td>${rec.District || "N/A"} - ${rec.Block || "N/A"}</td>
+                        <td>${pH}</td>
+                        <td>${oc}</td>
+                        <td>${n_val}</td>
+                        <td>${p_val}</td>
+                        <td>${k_val}</td>
+                        <td><span class="crop-badge">${rec.Top_Recommended_Crop || "N/A"}</span></td>
+                        <td><span class="score-badge ${scoreClass}">${score}</span></td>
+                        <td>${rec.Fertility_Class || "N/A"}</td>
+                    </tr>
+                `;
+          tbody.innerHTML += row;
+        });
+      }
+
+      function displayPagination(total, totalPages) {
+        const pagination = document.getElementById("pagination");
+        pagination.innerHTML = "";
+
+        for (let i = 1; i <= totalPages; i++) {
+          const btn = document.createElement("button");
+          btn.textContent = i;
+          btn.className = i === currentPage ? "active" : "";
+          btn.onclick = () => {
+            currentPage = i;
+            applyFilters();
+          };
+          pagination.appendChild(btn);
+        }
+      }
+
+      function resetFilters() {
+        document.getElementById("cropFilter").value = "";
+        document.getElementById("minScore").value = 0;
+        document.getElementById("maxScore").value = 100;
+        currentPage = 1;
+        applyFilters();
+      }
+
+      // Initial load
+      window.addEventListener("load", () => {
+        applyFilters();
+      });
+    </script>
+  </body>
+</html>
